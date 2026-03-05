@@ -2,7 +2,7 @@
 export { TaskCard, TaskForm, TaskList, TaskSlider } from './components';
 
 // Hooks
-export { useTasks, useGoogleCalendar } from './hooks';
+export { useTasks, useGoogleCalendar, useLocalTasks } from './hooks';
 
 // Services
 export { taskService, googleCalendarService } from './services';

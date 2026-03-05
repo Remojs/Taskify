@@ -3,7 +3,7 @@ import { TaskFormProps, TaskData, categories, taskColors } from "../types";
 import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Checkbox, Card } from "@/shared/components/ui";
 import { Calendar, CalendarPlus, Hash, Tag, Clock, CalendarDays } from "lucide-react";
 
-export function TaskForm({ onTaskCreate }: TaskFormProps) {
+export function TaskForm({ onTaskCreate, emergencyMode = false }: TaskFormProps) {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
   const [selectedColor, setSelectedColor] = useState<string>(taskColors[0].value);
@@ -58,7 +58,13 @@ export function TaskForm({ onTaskCreate }: TaskFormProps) {
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-semibold text-foreground">Nueva Tarea</h2>
-          <p className="text-muted-foreground">Organiza tu día de manera inteligente</p>
+          {emergencyMode ? (
+            <p className="text-amber-600 dark:text-amber-400 text-sm font-medium">
+              Modo emergencia · Se guardará localmente
+            </p>
+          ) : (
+            <p className="text-muted-foreground">Organiza tu día de manera inteligente</p>
+          )}
         </div>
 
         {/* Title */}
@@ -140,7 +146,8 @@ export function TaskForm({ onTaskCreate }: TaskFormProps) {
           />
         </div>
 
-        {/* Google Calendar Section */}
+        {/* Google Calendar Section — hidden in emergency mode */}
+        {!emergencyMode && (
         <div className="space-y-4 p-4 bg-muted/30 rounded-lg border">
           <div className="flex items-center space-x-3">
             <Checkbox
@@ -228,6 +235,7 @@ export function TaskForm({ onTaskCreate }: TaskFormProps) {
             </div>
           )}
         </div>
+        )}
 
         {/* Submit Button */}
         <Button 

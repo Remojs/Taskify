@@ -1,9 +1,7 @@
 import { useState, useEffect } from "react";
-import { TaskForm, TaskList, TaskSlider, useTasks, TaskData } from "@/features/tasks";
+import { TaskForm, TaskList, TaskSlider, useTasks, useLocalTasks, TaskData } from "@/features/tasks";
 import { Button } from "@/shared/components/ui";
-import { useToast } from "@/shared/hooks";
-import { DatabaseErrorMessage } from "@/shared/components";
-import { Moon, Sun, Plus, Calendar, Grid, LayoutGrid, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
+import { Moon, Sun, Plus, Calendar, Grid, LayoutGrid, RefreshCw, ChevronDown, ChevronUp, WifiOff, HardDrive, Trash2 } from "lucide-react";
 import heroImage from "@/assets/task-hero.png";
 import taskifyIcon from "@/assets/icon.png";
 
@@ -13,15 +11,12 @@ export function TaskManager() {
   const [viewMode, setViewMode] = useState<'grid' | 'slider'>('grid');
   const [scrollY, setScrollY] = useState(0);
   const [showCompleted, setShowCompleted] = useState(true);
-  const [showDbError, setShowDbError] = useState(false); // Estado para mostrar/ocultar error de DB
-  const { toast } = useToast();
-  
-  // Usar el hook de tareas refactorizado
   const { 
     tasks, 
     loading, 
     error, 
-    isDbError, // Nuevo estado del hook
+    isDbError,
+    isDbErrorRef,
     createTask, 
     deleteTask, 
     toggleTaskComplete,
@@ -30,12 +25,13 @@ export function TaskManager() {
     isGoogleLoaded 
   } = useTasks();
 
-  // Mostrar error de DB cuando sea detectado
-  useEffect(() => {
-    if (isDbError && !showDbError) {
-      setShowDbError(true);
-    }
-  }, [isDbError, showDbError]);
+  const {
+    localTasks,
+    createLocalTask,
+    deleteLocalTask,
+    toggleLocalTask,
+    clearLocalTasks,
+  } = useLocalTasks();
 
   // Parallax effect
   useEffect(() => {
@@ -50,10 +46,19 @@ export function TaskManager() {
     document.documentElement.classList.toggle('dark');
   };
 
-  // Create new task
+  // Create new task — falls back to localStorage when DB is down
   const handleTaskCreate = async (newTask: TaskData) => {
+    if (isDbErrorRef.current) {
+      createLocalTask(newTask);
+      setShowForm(false);
+      return;
+    }
     const success = await createTask(newTask);
     if (success) {
+      setShowForm(false);
+    } else if (isDbErrorRef.current) {
+      // DB error was detected during the create attempt — save locally instead
+      createLocalTask(newTask);
       setShowForm(false);
     }
   };
@@ -192,11 +197,65 @@ export function TaskManager() {
 
       {/* Main Content */}
       <main className="flex-1 w-full px-6 py-8 relative z-10">
+
+        {/* ── Emergency / Offline Banner ─────────────────────────────────── */}
+        {isDbError && (
+          <div className="mb-6 rounded-xl border border-amber-400/40 bg-amber-50/80 dark:bg-amber-950/40 dark:border-amber-600/30 backdrop-blur-sm p-4 animate-in slide-in-from-top-2 duration-300">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              {/* Icon + text */}
+              <div className="flex items-start gap-3 flex-1">
+                <div className="mt-0.5 p-2 bg-amber-100 dark:bg-amber-900/50 rounded-full shrink-0">
+                  <WifiOff className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                </div>
+                <div>
+                  <p className="font-semibold text-amber-800 dark:text-amber-200 text-sm">
+                    Sistema fuera de línea
+                  </p>
+                  <p className="text-amber-700 dark:text-amber-300 text-xs mt-0.5">
+                    No se puede conectar con la base de datos. Las tareas del calendario no están disponibles.
+                    Puedes crear tareas de emergencia que quedarán guardadas localmente en este dispositivo.
+                  </p>
+                  {localTasks.length > 0 && (
+                    <p className="text-amber-600 dark:text-amber-400 text-xs mt-1 flex items-center gap-1">
+                      <HardDrive className="w-3 h-3" />
+                      {localTasks.length} tarea{localTasks.length !== 1 ? "s" : ""} guardada{localTasks.length !== 1 ? "s" : ""} localmente
+                    </p>
+                  )}
+                </div>
+              </div>
+              {/* Actions */}
+              <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
+                <Button
+                  size="sm"
+                  onClick={() => setShowForm(!showForm)}
+                  className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5 text-xs h-8"
+                >
+                  <Plus className="w-3 h-3" />
+                  Tarea de emergencia
+                </Button>
+                {localTasks.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      if (confirm(`¿Eliminar las ${localTasks.length} tarea(s) locales?`)) clearLocalTasks();
+                    }}
+                    className="text-amber-700 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300 h-8 w-8 p-0"
+                    title="Borrar tareas locales"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="space-y-8">
           {/* Task Form */}
           {showForm && (
             <div className="animate-slide-up">
-              <TaskForm onTaskCreate={handleTaskCreate} />
+              <TaskForm onTaskCreate={handleTaskCreate} emergencyMode={isDbError} />
             </div>
           )}
 
@@ -306,17 +365,35 @@ export function TaskManager() {
                   </div>
                 </div>
               )}
+
+              {/* ── Local / Emergency Tasks Section ───────────────────────── */}
+              {localTasks.length > 0 && (
+                <div className="border-t border-amber-200 dark:border-amber-800/50 pt-6">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <HardDrive className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                        <h2 className="text-xl font-semibold text-foreground">Tareas Locales</h2>
+                      </div>
+                      <span className="px-3 py-1 bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 rounded-full text-sm font-medium">
+                        {localTasks.length}
+                      </span>
+                      <span className="text-xs text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/50 px-2 py-0.5 rounded-full">
+                        Modo emergencia
+                      </span>
+                    </div>
+                    <TaskList
+                      tasks={localTasks.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())}
+                      onTaskComplete={toggleLocalTask}
+                      onTaskDelete={deleteLocalTask}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
       </main>
-
-      {/* Database Error Modal */}
-      <DatabaseErrorMessage
-        isVisible={showDbError}
-        onClose={() => setShowDbError(false)}
-        error={error || undefined}
-      />
 
       {/* Footer */}
       <footer className="mt-auto py-6 bg-gradient-to-r from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 border-t border-blue-200/50 dark:border-slate-700/50 relative z-10">

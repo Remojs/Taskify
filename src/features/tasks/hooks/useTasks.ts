@@ -1,16 +1,39 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useToast } from '@/shared/hooks';
 import { taskService } from '../services';
 import { useGoogleCalendar } from './useGoogleCalendar';
 import { TaskData } from '../types';
 
+// Detects any Supabase/network error (PostgrestError is a plain object, not an Error instance)
+const isDbLevelError = (err: unknown): boolean => {
+  if (!err) return false;
+  // Network-level errors (TypeError: Failed to fetch, etc.)
+  if (err instanceof TypeError) return true;
+  if (err instanceof Error) {
+    const m = err.message.toLowerCase();
+    return m.includes('fetch') || m.includes('network') || m.includes('err_');
+  }
+  // Supabase PostgrestError: plain object with { code, message, details, hint }
+  if (typeof err === 'object') {
+    return 'code' in err || 'details' in err || 'hint' in err;
+  }
+  return false;
+};
+
 export const useTasks = () => {
   const [tasks, setTasks] = useState<TaskData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isDbError, setIsDbError] = useState(false); // Estado específico para errores de DB
+  const [isDbError, setIsDbError] = useState(false);
+  // Ref so callers can read the latest value synchronously after async operations
+  const isDbErrorRef = useRef(false);
   const { toast } = useToast();
   
+  const setIsDbErrorWithRef = (val: boolean) => {
+    isDbErrorRef.current = val;
+    setIsDbError(val);
+  };
+
   // Hook de Google Calendar
   const { addTaskToCalendar, updateTaskInCalendar, isGoogleLoaded, initializeGoogleAPI } = useGoogleCalendar();
 
@@ -22,7 +45,7 @@ export const useTasks = () => {
       }
       setLoading(true);
       setError(null);
-      setIsDbError(false);
+      setIsDbErrorWithRef(false);
 
       const taskDataArray = await taskService.getTasks();
       if (import.meta.env.DEV) {
@@ -34,17 +57,16 @@ export const useTasks = () => {
       if (import.meta.env.DEV) {
         console.error('❌ [DEBUG] Error al cargar tareas:', err);
       }
-      const message = err instanceof Error ? err.message : 'Error al cargar tareas';
+      const message = err instanceof Error ? err.message : (
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as { message: unknown }).message)
+          : 'Error al cargar tareas'
+      );
       
-      // Detectar si es un error de conexión a la base de datos
-      const isConnectionError = 
-        message.includes('ERR_NAME_NOT_RESOLVED') ||
-        message.includes('Failed to fetch') ||
-        message.includes('Network error') ||
-        message.includes('fetch');
+      const isConnectionError = isDbLevelError(err);
         
       setError(message);
-      setIsDbError(isConnectionError);
+      setIsDbErrorWithRef(isConnectionError);
       
       if (!isConnectionError) {
         toast({
@@ -69,95 +91,79 @@ export const useTasks = () => {
     try {
       console.log('🚀 [DEBUG] Creando nueva tarea:', taskData);
       setError(null);
-      setIsDbError(false);
+      setIsDbErrorWithRef(false);
       let calendarEventId: string | null = null;
 
       // Si el usuario quiere agregar a Google Calendar
       if (taskData.addToGoogleCalendar) {
         console.log('📅 [DEBUG] Agregando a Google Calendar...');
-        // Inicializar Google API si no está cargado
         if (!isGoogleLoaded) {
           console.log('🔄 [DEBUG] Inicializando Google API...');
           await initializeGoogleAPI();
         }
-        
-        // Intentar agregar al calendario
         calendarEventId = await addTaskToCalendar(taskData);
         console.log('✅ [DEBUG] Evento creado en Google Calendar:', calendarEventId);
       }
 
-      // Intentar crear tarea en la base de datos solo si no hay error de DB
-      if (!isDbError) {
-        try {
-          console.log('💾 [DEBUG] Guardando tarea en Supabase...');
-          const createdTask = await taskService.createTask(taskData);
-          console.log('✅ [DEBUG] Tarea guardada en Supabase:', createdTask);
+      // Intentar crear tarea en la base de datos
+      try {
+        console.log('💾 [DEBUG] Guardando tarea en Supabase...');
+        const createdTask = await taskService.createTask(taskData);
+        console.log('✅ [DEBUG] Tarea guardada en Supabase:', createdTask);
 
-          // Si se creó el evento en Google Calendar, actualizar el calendar_id
-          if (calendarEventId) {
-            console.log('🔗 [DEBUG] Actualizando calendar_id en la base de datos...');
-            await taskService.updateTaskCalendarId(createdTask.id, calendarEventId);
-            createdTask.addToGoogleCalendar = true;
-          }
-
-          // Actualizar estado local
-          console.log('🔄 [DEBUG] Actualizando estado local...');
-          setTasks(prev => {
-            const updatedTasks = [createdTask, ...prev];
-            console.log('📝 [DEBUG] Estado local actualizado. Total tareas:', updatedTasks.length);
-            return updatedTasks;
-          });
-          
-          toast({
-            title: "✅ Tarea creada",
-            description: `"${taskData.title}" ha sido guardada${calendarEventId ? ' y agregada al calendario' : ''}.`,
-          });
-
-        } catch (dbErr) {
-          console.warn('⚠️ [DEBUG] Error de DB, pero continúa con Calendar:', dbErr);
-          
-          // Si hay error de DB pero el calendario funcionó
-          if (calendarEventId) {
-            toast({
-              title: "✅ Tarea creada en Calendar",
-              description: `"${taskData.title}" se agregó al calendario. La base de datos no está disponible.`,
-              variant: "default"
-            });
-          } else {
-            throw dbErr; // Re-lanzar si tampoco funcionó el calendario
-          }
-        }
-      } else {
-        // Solo mostrar éxito del calendario si la DB está caída
         if (calendarEventId) {
-          toast({
-            title: "✅ Tarea creada en Calendar",
-            description: `"${taskData.title}" se agregó al calendario.`,
-          });
+          await taskService.updateTaskCalendarId(createdTask.id, calendarEventId);
+          createdTask.addToGoogleCalendar = true;
         }
+
+        setTasks(prev => [createdTask, ...prev]);
+        
+        toast({
+          title: "✅ Tarea creada",
+          description: `"${taskData.title}" ha sido guardada${calendarEventId ? ' y agregada al calendario' : ''}.`,
+        });
+
+        // Refresh adicional para asegurar sincronización
+        setTimeout(() => { loadTasks(); }, 500);
+
+        return true;
+
+      } catch (dbErr) {
+        console.warn('⚠️ [DEBUG] Error de DB al crear tarea:', dbErr);
+
+        // Mark as DB error so caller and UI can react immediately
+        setIsDbErrorWithRef(true);
+
+        if (calendarEventId) {
+          // Calendar worked even though DB failed
+          toast({
+            title: "✅ Tarea en Calendar",
+            description: `"${taskData.title}" se agregó al calendario. La BD no está disponible — se guardará localmente.`,
+            variant: "default"
+          });
+          return true; // Calendar save counts as success
+        }
+
+        // No calendar, no DB — signal caller to handle local fallback
+        return false;
       }
 
-      // Refresh adicional para asegurar sincronización (solo si DB disponible)
-      if (!isDbError) {
-        console.log('🔄 [DEBUG] Haciendo refresh adicional en 500ms...');
-        setTimeout(() => {
-          loadTasks();
-        }, 500);
-      }
-
-      return true;
     } catch (err) {
       console.error('❌ [DEBUG] Error al crear tarea:', err);
       const message = err instanceof Error ? err.message : 'Error al crear tarea';
-      setError(message);
-      toast({
-        title: "Error",
-        description: message,
-        variant: "destructive"
-      });
+      if (isDbLevelError(err)) {
+        setIsDbErrorWithRef(true);
+      } else {
+        setError(message);
+        toast({
+          title: "Error",
+          description: message,
+          variant: "destructive"
+        });
+      }
       return false;
     }
-  }, [toast, addTaskToCalendar, isGoogleLoaded, initializeGoogleAPI, loadTasks, isDbError]);
+  }, [toast, addTaskToCalendar, isGoogleLoaded, initializeGoogleAPI, loadTasks]);
 
   const updateTask = useCallback(async (id: string, updates: Partial<TaskData>): Promise<boolean> => {
     try {
@@ -248,13 +254,13 @@ export const useTasks = () => {
     tasks,
     loading,
     error,
-    isDbError, // Agregar el nuevo estado
+    isDbError,
+    isDbErrorRef,
     createTask,
     updateTask,
     deleteTask,
     toggleTaskComplete,
     refreshTasks: loadTasks,
-    // Exponer funciones de Google Calendar
     initializeGoogleAPI,
     isGoogleLoaded
   };
