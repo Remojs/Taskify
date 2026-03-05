@@ -8,6 +8,7 @@ export interface TaskData {
   completed: boolean;
   createdAt: Date;
   googleCalendarConfig?: GoogleCalendarConfig;
+  isLocal?: boolean;
 }
 
 export interface GoogleCalendarConfig {
@@ -19,6 +20,7 @@ export interface GoogleCalendarConfig {
 
 export interface TaskFormProps {
   onTaskCreate: (task: TaskData) => void;
+  emergencyMode?: boolean;
 }
 
 export interface TaskCardProps {
