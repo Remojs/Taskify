@@ -1,22 +1,22 @@
-# 🚀 Taskify - Modern Task Management App
+# Taskify - Task Management Module
 
-> A scalable, feature-based React application for efficient task management with Google Calendar integration and modern UI components.
+> Módulo de gestión de tareas independiente, escalable y reutilizable. Construido con arquitectura feature-based, está diseñado para integrarse fácilmente en cualquier proyecto. Incluye sincronización con Google Calendar, persistencia en la nube con Supabase y un **modo de emergencia** con localStorage que garantiza disponibilidad ante fallos de conectividad. Ideal como base modular para proyectos que requieran seguimiento de tareas con integración a servicios externos.
 
 ![Taskify Hero](src/assets/task-hero.png)
 
-## ✨ Key Features
+## Key Features
 
-- **📝 Advanced Task Management**: Create, edit, delete, and organize tasks with intuitive UI
-- **🎨 Priority & Color Coding**: Visual organization with customizable colors and priority levels
-- **📅 Google Calendar Integration**: Seamless sync with your Google Calendar
-- **📱 Responsive Design**: Perfect experience across all devices
-- **🌓 Dark/Light Mode**: Toggle between themes for optimal viewing
-- **⚡ Real-time Updates**: Instant sync across browser tabs with Supabase
-- **🔄 Task Views**: Switch between grid and slider views
-- **✅ Smart Filtering**: Collapsible completed tasks section
-- **🎯 Modern Architecture**: Feature-based structure for scalability
+- **Advanced Task Management**: Create, edit, delete, and organize tasks with intuitive UI
+- **Priority & Color Coding**: Visual organization with customizable colors and priority levels
+- **Google Calendar Integration**: Seamless sync with your Google Calendar
+- **Responsive Design**: Perfect experience across all devices
+- **Dark/Light Mode**: Toggle between themes for optimal viewing
+- **Real-time Updates**: Instant sync across browser tabs with Supabase
+- **Task Views**: Switch between grid and slider views
+- **Smart Filtering**: Collapsible completed tasks section
+- **Modern Architecture**: Feature-based structure for scalability
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 ### **Core Technologies**
 - **React 18.3.1** - Modern functional components with hooks
@@ -45,13 +45,13 @@
 - **PostCSS** - CSS processing and optimization
 - **TypeScript ESLint** - Advanced TypeScript linting rules
 
-## 🏗️ Project Architecture
+## Project Architecture
 
 Taskify follows a **feature-based architecture** for maximum scalability and maintainability:
 
 ```
 src/
-├── features/                    # 🎯 Feature modules
+├── features/                    # Feature modules
 │   ├── tasks/                  # Task management feature
 │   │   ├── components/         # TaskCard, TaskForm, TaskList, TaskSlider
 │   │   ├── hooks/             # useTasks, useGoogleCalendar
@@ -61,21 +61,21 @@ src/
 │   └── app/                   # Main application feature
 │       ├── components/        # TaskManager (main component)
 │       └── index.ts           # App exports
-├── shared/                     # 🔄 Shared resources
+├── shared/                     # Shared resources
 │   ├── components/            # Reusable UI components
 │   │   └── ui/               # Core design system (10 essential components)
 │   ├── hooks/                # Shared hooks (useToast, useMobile)
 │   ├── services/             # Shared services (supabase)
 │   ├── utils/                # Utilities (cn, dateFormatters)
 │   └── index.ts              # Shared exports
-├── pages/                     # 📄 Application pages
+├── pages/                     # Application pages
 │   ├── Index.tsx             # Home page
 │   └── NotFound.tsx          # 404 page
-├── assets/                    # 🖼️ Static assets
-└── styles/                    # 🎨 Global styles
+├── assets/                    # Static assets
+└── styles/                    # Global styles
 ```
 
-### **🎯 Architecture Benefits**
+### **Architecture Benefits**
 
 - **Feature Isolation**: Each feature is self-contained and independent
 - **Scalability**: Easy to add new features without affecting existing code
@@ -84,7 +84,7 @@ src/
 - **Bundle Optimization**: Only 10 essential UI components (removed 47 unused ones)
 - **Clean Imports**: Barrel exports for organized import statements
 
-## 🚀 Getting Started
+## Getting Started
 
 ### **Prerequisites**
 - **Node.js** 18+ (recommended: 20+)
@@ -92,7 +92,7 @@ src/
 - **Supabase** account (free tier available)
 - **Google Cloud** account (for Calendar API - optional)
 
-### **🛠️ Installation**
+### **Installation**
 
 1. **Clone the repository**
 ```bash
@@ -131,9 +131,9 @@ npm run dev
 yarn dev
 ```
 
-🎉 **Application will be available at:** `http://localhost:8080`
+**Application will be available at:** `http://localhost:8080`
 
-### **📦 Build for Production**
+### **Build for Production**
 
 ```bash
 # Create optimized build
@@ -143,7 +143,7 @@ npm run build
 npm run preview
 ```
 
-## 💾 Database Setup
+## Database Setup
 
 This project uses **Supabase** as the backend:
 
@@ -154,12 +154,12 @@ This project uses **Supabase** as the backend:
 4. Copy project URL and anon key to `.env`
 
 ### **Database Features:**
-- ✅ **PostgreSQL** with real-time subscriptions
-- ✅ **Row Level Security** for user data isolation  
-- ✅ **Auto-backup** and scaling
-- ✅ **Type-safe** queries with generated types
+- **PostgreSQL** with real-time subscriptions
+- **Row Level Security** for user data isolation  
+- **Auto-backup** and scaling
+- **Type-safe** queries with generated types
 
-## 📱 Features Showcase
+## Features Showcase
 
 ### **Task Management**
 - **Create Tasks**: Rich form with title, description, priority, color, and date
@@ -180,7 +180,7 @@ This project uses **Supabase** as the backend:
 - **Smooth Animations**: Micro-interactions for better UX
 - **Accessibility**: Full keyboard navigation and screen reader support
 
-## 🎨 Design System
+## Design System
 
 Taskify uses a **modern design system** built with:
 
@@ -190,7 +190,7 @@ Taskify uses a **modern design system** built with:
 - **Spacing System** based on Tailwind's spacing scale
 - **Animation Library** for smooth micro-interactions
 
-## 🧪 Development Scripts
+## Development Scripts
 
 ```bash
 # Development
@@ -200,7 +200,7 @@ npm run preview      # Preview production build
 npm run lint         # Run ESLint
 ```
 
-## 📊 Performance Optimizations
+## Performance Optimizations
 
 - **Bundle Size**: Reduced by 40-50% by removing unused components
 - **Tree Shaking**: Only essential code included in build
@@ -208,7 +208,7 @@ npm run lint         # Run ESLint
 - **Image Optimization**: Optimized assets for faster loading
 - **Lazy Loading**: Ready for component-level lazy loading
 
-## 🤝 Contributing
+## Contributing
 
 We welcome contributions! Please follow these guidelines:
 
@@ -225,11 +225,11 @@ We welcome contributions! Please follow these guidelines:
 - Test your changes thoroughly
 - Update documentation as needed
 
-## 📄 License
+## License
 
 This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - **[Shadcn/UI](https://ui.shadcn.com)** - Beautiful, accessible component library
 - **[Supabase](https://supabase.com)** - Backend-as-a-Service platform
@@ -237,17 +237,3 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 - **[Tailwind CSS](https://tailwindcss.com)** - Utility-first CSS framework
 - **[Radix UI](https://www.radix-ui.com)** - Low-level UI primitives
 
-## 🤖 Built with AI Assistance
-
-This project demonstrates **modern AI-assisted development**:
-
-- **� Claude Sonnet 4**: Architecture design and code generation
-- **💻 GitHub Copilot**: AI pair programming for faster development  
-- **🎨 Lovable**: AI-powered frontend generation for rapid prototyping
-- **🗄️ Supabase**: Intelligent backend services with auto-generated types
-
----
-
-**⭐ Star this repository if you found it helpful!**
-
-Made with ❤️ using modern React and AI assistance.
